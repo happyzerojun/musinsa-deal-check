@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('무신사 진짜 할인 판정')}"></head>
+<body>
+<main>
+  <h1>무신사 진짜 할인 판정</h1>
+
+  <div class="msg" th:if="${msg}" th:text="${msg}"></div>
+  <div class="msg err" th:if="${err}" th:text="${err}"></div>
+
+  <div class="card">
+    <form class="inline" method="post" action="/items">
+      <input type="text" name="input" placeholder="무신사 상품 주소 또는 상품 번호 (앱에서 공유 → 링크 복사)" required>
+      <input type="number" name="paidPrice" placeholder="산 가격(선택)" min="0">
+      <button type="submit">등록하고 판정</button>
+    </form>
+    <p class="muted">등록하면 인터넷 아카이브의 과거 가격과 오늘 가격을 불러옵니다. 요청 사이에 3초씩 쉬어서 상품당 10~30초 걸립니다.</p>
+  </div>
+
+  <div class="card scroll">
+    <form method="post" action="/collect" style="float:right">
+      <button class="ghost" type="submit">지금 전체 수집</button>
+    </form>
+    <p class="muted">매일 오전 9시 10분에 자동 수집합니다. 그때 컴퓨터가 꺼져 있었다면 이 버튼을 누르세요.</p>
+    <table>
+      <thead>
+      <tr><th>상품</th><th class="num">판매가</th><th class="num">표시 할인</th><th>오늘가 판정</th><th>내가 산 가격 판정</th></tr>
+      </thead>
+      <tbody>
+      <tr th:if="${#lists.isEmpty(views)}"><td colspan="5" class="muted">아직 등록한 상품이 없습니다.</td></tr>
+      <tr th:each="v : ${views}">
+        <td>
+          <a th:href="@{/items/{id}(id=${v.item.id})}" th:text="${v.item.name ?: v.item.goodsNo}">상품명</a>
+          <div class="muted" th:text="${v.item.brand}">브랜드</div>
+        </td>
+        <td class="num" th:text="${v.latest == null} ? '-' : ${#numbers.formatInteger(v.latest.salePrice, 1, 'COMMA')} + '원'">0원</td>
+        <td class="num" th:text="${v.todayJudge == null} ? '-' : ${v.todayJudge.displayedDiscountPct} + '%'">0%</td>
+        <td>
+          <span th:if="${v.todayJudge}" th:class="'tag ' + ${v.todayJudge.verdict.name()}" th:text="${v.todayJudge.verdict.label()}">판정</span>
+          <div class="muted" th:if="${v.todayJudge != null and v.todayJudge.listPriceInflated}">정가 인상으로 할인율 부풀림</div>
+        </td>
+        <td>
+          <span th:if="${v.paidJudge}" th:class="'tag ' + ${v.paidJudge.verdict.name()}" th:text="${v.paidJudge.verdict.label()}">판정</span>
+          <span th:unless="${v.paidJudge}" class="muted">-</span>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">판정은 쿠폰·등급 할인 전 판매가 기준입니다. 과거 기록이 적으면 틀릴 수 있습니다. 개인 참고용입니다.</p>
+</main>
+</body>
+</html>

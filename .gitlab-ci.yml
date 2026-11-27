@@ -1,0 +1,14 @@
+# 푸시할 때마다 테스트만 돌린다 (GitLab 무료 공유 러너, 1회 약 2~3분).
+test:
+  image: maven:3.9-eclipse-temurin-17
+  cache:
+    key: m2
+    paths: [.m2/repository]
+  variables:
+    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  script:
+    - mvn -B test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml

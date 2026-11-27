@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">무신사 진짜 할인 판정</title>
+  <style>
+    :root { --bg:#fafafa; --fg:#1a1a1a; --muted:#666; --line:#e3e3e3; --card:#fff;
+            --good:#137a3a; --warn:#b54708; --bad:#b42318; --none:#555; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#141414; --fg:#eee; --muted:#9a9a9a; --line:#333; --card:#1d1d1d;
+              --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --none:#aaa; }
+    }
+    body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, "Malgun Gothic", sans-serif; }
+    main { max-width:980px; margin:0 auto; padding:16px; }
+    h1 { font-size:20px; margin:8px 0 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+    form.inline { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    input[type=text], input[type=number] { padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
+    input[name=input] { flex:1 1 320px; }
+    button { padding:8px 12px; border:0; border-radius:6px; background:#222; color:#fff; cursor:pointer; }
+    @media (prefers-color-scheme: dark) { button { background:#eee; color:#111; } }
+    button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { color:var(--muted); font-weight:500; font-size:13px; }
+    .num { text-align:right; white-space:nowrap; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:13px; font-weight:600; }
+    .REAL_DEAL { color:var(--good); border:1px solid var(--good); }
+    .USUAL { color:var(--none); border:1px solid var(--none); }
+    .PAST_WAS_CHEAPER { color:var(--bad); border:1px solid var(--bad); }
+    .NO_DISCOUNT { color:var(--warn); border:1px solid var(--warn); }
+    .NOT_ENOUGH_DATA { color:var(--muted); border:1px dashed var(--muted); }
+    .muted { color:var(--muted); font-size:13px; }
+    .msg { padding:10px; border-radius:6px; margin-bottom:12px; background:var(--card); border:1px solid var(--line); }
+    .err { border-color:var(--bad); color:var(--bad); }
+    a { color:inherit; }
+    .scroll { overflow-x:auto; }
+  </style>
+</head>
+</html>

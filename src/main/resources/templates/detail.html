@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${v.item.name ?: '상품'})}"></head>
+<body>
+<main>
+  <p><a href="/">← 목록</a></p>
+  <h1 th:text="${v.item.name ?: v.item.goodsNo}">상품명</h1>
+  <p class="muted"><span th:text="${v.item.brand}">브랜드</span> ·
+    <a th:href="${v.item.productUrl()}" target="_blank" rel="noopener">무신사에서 보기</a></p>
+
+  <div class="card" th:if="${v.todayJudge}" th:with="j=${v.todayJudge}">
+    <p><span th:class="'tag ' + ${j.verdict.name()}" th:text="${j.verdict.label()}">판정</span>
+      <span class="muted" th:text="${j.verdict.meaning()}">의미</span></p>
+    <table>
+      <tr><th>최근 판매가</th><td class="num" th:text="${#numbers.formatInteger(j.current, 1, 'COMMA')} + '원'"></td></tr>
+      <tr><th>화면 표시 할인율</th><td class="num" th:text="${j.displayedDiscountPct} + '%'"></td></tr>
+      <tr th:if="${j.pastLowest}"><th>과거 최저 판매가</th>
+        <td class="num" th:text="${#numbers.formatInteger(j.pastLowest, 1, 'COMMA')} + '원 (' + ${j.pastLowestOn} + ')'"></td></tr>
+      <tr th:if="${j.pastTypical}"><th>과거 보통 가격(중앙값)</th>
+        <td class="num" th:text="${#numbers.formatInteger(j.pastTypical, 1, 'COMMA')} + '원'"></td></tr>
+      <tr th:if="${j.realDiscountPct != null}"><th>보통 가격 대비 실제 할인율</th>
+        <td class="num" th:text="${j.realDiscountPct} + '%'"></td></tr>
+      <tr th:if="${j.listPriceInflated}"><th>정가 부풀림</th>
+        <td class="num" th:text="'과거 정가 ' + ${#numbers.formatInteger(j.pastNormalPrice, 1, 'COMMA')} + '원 → 지금 ' + ${#numbers.formatInteger(v.latest.normalPrice, 1, 'COMMA')} + '원'"></td></tr>
+      <tr><th>비교한 과거 기록</th><td class="num" th:text="${j.historyCount} + '건'"></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <form class="inline" method="post" th:action="@{/items/{id}/paid(id=${v.item.id})}">
+      <span>내가 산 가격</span>
+      <input type="number" name="paidPrice" min="0" th:value="${v.item.paidPrice}">
+      <button type="submit">저장</button>
+    </form>
+    <p th:if="${v.paidJudge}" th:with="p=${v.paidJudge}">
+      <span th:class="'tag ' + ${p.verdict.name()}" th:text="${p.verdict.label()}">판정</span>
+      <span class="muted" th:if="${p.realDiscountPct != null}"
+            th:text="'보통 가격보다 ' + ${p.realDiscountPct} + '% 싸게 샀습니다 (음수면 비싸게)'"></span>
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;margin-top:0">다른 곳에서 더 싼지</h2>
+    <div th:if="${offers}">
+      <table>
+        <tr><th>판매처</th><th>상품명</th><th class="num">가격</th></tr>
+        <tr th:each="o : ${offers}">
+          <td th:text="${o.mall}"></td>
+          <td><a th:href="${o.link}" target="_blank" rel="noopener" th:text="${o.title}"></a></td>
+          <td class="num" th:text="${#numbers.formatInteger(o.price, 1, 'COMMA')} + '원'"></td>
+        </tr>
+      </table>
+      <p class="muted">네이버 쇼핑 공식 API 결과입니다. 이름이 비슷한 다른 상품이 섞일 수 있어 색상·품번을 꼭 확인하세요.</p>
+    </div>
+    <p class="muted" th:if="${!naverEnabled}">네이버 API 키를 넣으면 다른 쇼핑몰 최저가가 여기 표로 나옵니다 (README 참고).</p>
+    <p class="muted">검색어: <span th:text="${v.searchQuery}"></span></p>
+    <ul>
+      <li th:each="l : ${v.links}"><a th:href="${l.url}" target="_blank" rel="noopener" th:text="${l.site}"></a>
+        <span class="muted" th:text="${l.note}"></span></li>
+    </ul>
+    <p class="muted">쿠팡과 중고 장터는 자동으로 읽지 않고 검색 링크만 엽니다 (약관상 자동 수집 금지·공식 API 없음).</p>
+  </div>
+
+  <div class="card scroll">
+    <h2 style="font-size:16px;margin-top:0">가격 기록</h2>
+    <table>
+      <tr><th>날짜</th><th class="num">정가</th><th class="num">판매가</th><th>출처</th></tr>
+      <tr th:each="s : ${v.recentFirst()}">
+        <td th:text="${s.capturedOn}"></td>
+        <td class="num" th:text="${#numbers.formatInteger(s.normalPrice, 1, 'COMMA')}"></td>
+        <td class="num" th:text="${#numbers.formatInteger(s.salePrice, 1, 'COMMA')}"></td>
+        <td th:text="${s.source.name() == 'WAYBACK'} ? '인터넷 아카이브' : '무신사 직접'"></td>
+      </tr>
+    </table>
+  </div>
+
+  <form method="post" th:action="@{/items/{id}/delete(id=${v.item.id})}">
+    <button class="ghost" type="submit">이 상품 지우기</button>
+  </form>
+</main>
+</body>
+</html>
