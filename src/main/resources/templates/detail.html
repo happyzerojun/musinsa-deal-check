@@ -26,6 +26,24 @@
     </table>
   </div>
 
+  <div class="msg" th:if="${msg}" th:text="${msg}"></div>
+  <div class="msg err" th:if="${err}" th:text="${err}"></div>
+
+  <div class="card">
+    <h2 style="font-size:16px;margin-top:0">앱에서 본 가격 입력</h2>
+    <form class="inline" method="post" th:action="@{/items/{id}/prices(id=${v.item.id})}">
+      <input type="date" name="capturedOn" title="비우면 오늘">
+      <input type="number" name="normalPrice" placeholder="정가(취소선 가격)" min="0">
+      <input type="number" name="salePrice" placeholder="판매가(쿠폰 전)" min="1" required>
+      <button type="submit">저장</button>
+    </form>
+    <p class="muted">날짜를 비우면 오늘로 저장합니다. 같은 날 다시 저장하면 그날 값을 고칩니다. 예전 영수증이나 캡처로 본 가격도 그 날짜로 넣으면 판정에 쓰입니다.</p>
+  </div>
+
+  <div class="card" th:if="${v.todayJudge == null}">
+    <p class="muted">아직 가격 기록이 없습니다. 위에 오늘 가격을 넣으면 판정이 시작되고, 과거 가격을 한 줄 이상 넣으면 진짜 할인인지 비교합니다.</p>
+  </div>
+
   <div class="card">
     <form class="inline" method="post" th:action="@{/items/{id}/paid(id=${v.item.id})}">
       <span>내가 산 가격</span>
@@ -65,13 +83,23 @@
     <h2 style="font-size:16px;margin-top:0">가격 기록</h2>
     <table>
       <tr><th>날짜</th><th class="num">정가</th><th class="num">판매가</th><th>출처</th></tr>
+      <tr th:if="${#lists.isEmpty(v.history)}"><td colspan="4" class="muted">기록 없음</td></tr>
       <tr th:each="s : ${v.recentFirst()}">
         <td th:text="${s.capturedOn}"></td>
         <td class="num" th:text="${#numbers.formatInteger(s.normalPrice, 1, 'COMMA')}"></td>
         <td class="num" th:text="${#numbers.formatInteger(s.salePrice, 1, 'COMMA')}"></td>
-        <td th:text="${s.source.name() == 'WAYBACK'} ? '인터넷 아카이브' : '무신사 직접'"></td>
+        <td th:text="${s.source.name() == 'WAYBACK'} ? '인터넷 아카이브' : (${s.source.name() == 'MANUAL'} ? '직접 입력' : '무신사 자동 수집')"></td>
       </tr>
     </table>
+  </div>
+
+  <div class="card">
+    <form class="inline" method="post" th:action="@{/items/{id}/info(id=${v.item.id})}">
+      <input type="text" name="name" placeholder="상품명" th:value="${v.item.name}">
+      <input type="text" name="brand" placeholder="브랜드" th:value="${v.item.brand}">
+      <button class="ghost" type="submit">이름 고치기</button>
+    </form>
+    <p class="muted">이름과 브랜드는 다른 판매처 검색어로 쓰입니다.</p>
   </div>
 
   <form method="post" th:action="@{/items/{id}/delete(id=${v.item.id})}">

@@ -10,18 +10,23 @@
 
   <div class="card">
     <form class="inline" method="post" action="/items">
-      <input type="text" name="input" placeholder="무신사 상품 주소 또는 상품 번호 (앱에서 공유 → 링크 복사)" required>
+      <input type="text" name="input" placeholder="무신사 앱 공유 문구, 상품 주소 또는 상품 번호" required>
+      <input type="text" name="name" placeholder="상품명(선택)">
+      <input type="text" name="brand" placeholder="브랜드(선택)">
       <input type="number" name="paidPrice" placeholder="산 가격(선택)" min="0">
-      <button type="submit">등록하고 판정</button>
+      <button type="submit">등록</button>
     </form>
-    <p class="muted">등록하면 인터넷 아카이브의 과거 가격과 오늘 가격을 불러옵니다. 요청 사이에 3초씩 쉬어서 상품당 10~30초 걸립니다.</p>
+    <p class="muted" th:unless="${autoCollect}">등록한 뒤 상세 화면에서 앱에 보이는 정가와 판매가를 입력하세요. 이 도구는 무신사 사이트를 읽지 않습니다.</p>
+    <p class="muted" th:if="${autoCollect}">자동 수집이 켜져 있습니다. 등록하면 인터넷 아카이브의 과거 가격과 오늘 가격을 불러옵니다(상품당 10~30초).</p>
   </div>
 
   <div class="card scroll">
-    <form method="post" action="/collect" style="float:right">
-      <button class="ghost" type="submit">지금 전체 수집</button>
-    </form>
-    <p class="muted">매일 오전 9시 10분에 자동 수집합니다. 그때 컴퓨터가 꺼져 있었다면 이 버튼을 누르세요.</p>
+    <div th:if="${autoCollect}">
+      <form method="post" action="/collect" style="float:right">
+        <button class="ghost" type="submit">지금 전체 수집</button>
+      </form>
+      <p class="muted">매일 오전 9시 10분에 자동 수집합니다. 그때 컴퓨터가 꺼져 있었다면 이 버튼을 누르세요.</p>
+    </div>
     <table>
       <thead>
       <tr><th>상품</th><th class="num">판매가</th><th class="num">표시 할인</th><th>오늘가 판정</th><th>내가 산 가격 판정</th></tr>
