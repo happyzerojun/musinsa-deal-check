@@ -16,6 +16,14 @@ class GoodsNoParserTest {
     }
 
     @Test
+    void nameHintTakesTextBeforeUrl() {
+        assertThat(GoodsNoParser.nameHint("[무신사] 니티드 코튼 미니멀 라운드 니트 https://www.musinsa.com/products/2757451"))
+                .contains("니티드 코튼 미니멀 라운드 니트");
+        assertThat(GoodsNoParser.nameHint("https://www.musinsa.com/products/2757451")).isEmpty();
+        assertThat(GoodsNoParser.nameHint("2757451")).isEmpty();
+    }
+
+    @Test
     void searchQueryDropsPromoBrackets() {
         assertThat(CompareLinks.searchQuery("트릴리온", "[기획] 에센셜 CP 이중지 크롭 긴팔티_7color"))
                 .isEqualTo("트릴리온 에센셜 CP 이중지 크롭 긴팔티");

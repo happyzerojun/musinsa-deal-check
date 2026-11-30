@@ -22,8 +22,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** 외부 사이트는 가짜로 바꾸고, 등록 → 판정 → 화면 표시까지 한 번에 확인한다. */
-@SpringBootTest
+/** 자동 수집을 켠 경우. 외부 사이트는 가짜로 바꾸고, 등록 → 판정 → 화면 표시까지 한 번에 확인한다. */
+@SpringBootTest(properties = "dealcheck.auto-collect-enabled=true")
 @AutoConfigureMockMvc
 class WatchFlowTest {
 
