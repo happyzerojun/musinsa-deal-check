@@ -21,6 +21,9 @@ dealcheck:
   lookback-days: 365
   wayback-max-snapshots: 8
   collect-cron: "0 10 9 * * *"
+  # 무신사 페이지·인터넷 아카이브 자동 수집. 약관의 자동 수집 금지와 데이터베이스권 위험이 있어 기본 꺼짐.
+  # 켜면 개인용·하루 1회·공개 금지 범위에서만 쓰세요 (README 6절). 꺼져 있으면 외부 요청은 0건입니다.
+  auto-collect-enabled: ${DEALCHECK_AUTO_COLLECT:false}
   # 네이버 쇼핑 비교를 쓰려면 환경 변수로 넣는다 (README 참고). 비워 두면 링크만 보인다.
   naver-client-id: ${NAVER_CLIENT_ID:}
   naver-client-secret: ${NAVER_CLIENT_SECRET:}

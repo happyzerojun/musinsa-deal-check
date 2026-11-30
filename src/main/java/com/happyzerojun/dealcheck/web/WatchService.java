@@ -2,6 +2,7 @@ package com.happyzerojun.dealcheck.web;
 
 import com.happyzerojun.dealcheck.collect.CollectResult;
 import com.happyzerojun.dealcheck.collect.PriceCollector;
+import com.happyzerojun.dealcheck.collect.SnapshotWriter;
 import com.happyzerojun.dealcheck.compare.CompareLinks;
 import com.happyzerojun.dealcheck.config.DealCheckProperties;
 import com.happyzerojun.dealcheck.domain.*;
@@ -21,20 +22,28 @@ public class WatchService {
     private final WatchItemRepository items;
     private final PriceSnapshotRepository snapshots;
     private final PriceCollector collector;
+    private final SnapshotWriter writer;
     private final DealCheckProperties props;
     private final Clock clock;
 
     public WatchService(WatchItemRepository items, PriceSnapshotRepository snapshots, PriceCollector collector,
-                        DealCheckProperties props, Clock clock) {
+                        SnapshotWriter writer, DealCheckProperties props, Clock clock) {
         this.items = items;
         this.snapshots = snapshots;
         this.collector = collector;
+        this.writer = writer;
         this.props = props;
         this.clock = clock;
     }
 
-    /** 상품 등록 → 아카이브에서 과거 가격 → 오늘 가격까지 한 번에. 네트워크 실패는 메시지로 돌려준다. */
-    public String register(String input, Integer paidPrice) {
+    public record Registered(Long itemId, String message) {
+    }
+
+    /**
+     * 상품 등록. 기본(자동 수집 꺼짐)은 외부 요청 없이 번호·이름만 저장하고, 가격은 상세 화면에서 직접 입력한다.
+     * 자동 수집을 켜 두었으면 아카이브의 과거 가격과 오늘 가격까지 불러온다. 네트워크 실패는 메시지로 돌려준다.
+     */
+    public Registered register(String input, String name, String brand, Integer paidPrice) {
         Long goodsNo = GoodsNoParser.parse(input)
                 .orElseThrow(() -> new IllegalArgumentException("무신사 상품 주소나 상품 번호를 넣어 주세요."));
         WatchItem item = items.findByGoodsNo(goodsNo).orElseGet(() -> {
@@ -43,9 +52,12 @@ public class WatchService {
             }
             return items.save(new WatchItem(goodsNo));
         });
-        if (paidPrice != null && paidPrice > 0) {
-            item.setPaidPrice(paidPrice);
-            items.save(item);
+        item.updateInfo(blankToNull(name) != null ? name.trim() : GoodsNoParser.nameHint(input).orElse(null),
+                blankToNull(brand) != null ? brand.trim() : null);
+        if (paidPrice != null && paidPrice > 0) item.setPaidPrice(paidPrice);
+        items.save(item);
+        if (!collector.enabled()) {
+            return new Registered(item.getId(), goodsNo + " 등록. 앱에서 본 정가와 판매가를 아래에 입력하세요.");
         }
         CollectResult past = collector.importWayback(item);
         String today;
@@ -55,7 +67,30 @@ public class WatchService {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             today = "오늘 가격 실패: " + e.getMessage();
         }
-        return goodsNo + " 등록. 과거 기록 " + past.summary() + ". " + today;
+        return new Registered(item.getId(), goodsNo + " 등록. 과거 기록 " + past.summary() + ". " + today);
+    }
+
+    /** 직접 입력. 규칙을 어기면 IllegalArgumentException 으로 화면에 메시지를 돌려준다. */
+    public String recordPrice(Long itemId, LocalDate capturedOn, Integer normalPrice, Integer salePrice) {
+        if (!items.existsById(itemId)) throw new ItemNotFoundException();
+        LocalDate today = LocalDate.now(clock);
+        LocalDate date = capturedOn == null ? today : capturedOn;
+        if (date.isAfter(today)) throw new IllegalArgumentException("미래 날짜는 넣을 수 없습니다.");
+        if (salePrice == null || salePrice <= 0) throw new IllegalArgumentException("판매가를 넣어 주세요.");
+        int normal = normalPrice == null || normalPrice <= 0 ? salePrice : normalPrice; // 정가를 비우면 할인 없음으로 본다
+        if (salePrice > normal) throw new IllegalArgumentException("판매가가 정가보다 클 수 없습니다.");
+        boolean created = writer.upsertManual(itemId, date, normal, salePrice);
+        return date + " 가격 " + (created ? "저장" : "수정");
+    }
+
+    @Transactional
+    public void updateInfo(Long itemId, String name, String brand) {
+        WatchItem item = items.findById(itemId).orElseThrow(ItemNotFoundException::new);
+        item.updateInfo(blankToNull(name) == null ? null : name.trim(), blankToNull(brand) == null ? null : brand.trim());
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     @Transactional
