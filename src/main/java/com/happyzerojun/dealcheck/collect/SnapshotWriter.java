@@ -49,4 +49,32 @@ public class SnapshotWriter {
             return false;
         }
     }
+
+    /**
+     * 직접 입력: 그날 MANUAL 기록이 없으면 만들고, 있으면 고친다.
+     * 저장 버튼을 두 번 눌러 두 요청이 동시에 "없음"을 보고 둘 다 넣으려 하면 유니크 키가 하나를 막는다.
+     * 막힌 쪽은 트랜잭션 밖에서 예외를 잡고 새 트랜잭션에서 한 번 더 시도한다. 이번엔 기록이 보이므로 수정으로 끝난다.
+     *
+     * @return 새로 만들었으면 true, 기존 값을 고쳤으면 false
+     */
+    public boolean upsertManual(Long itemId, LocalDate date, int normalPrice, int salePrice) {
+        try {
+            return upsertOnce(itemId, date, normalPrice, salePrice);
+        } catch (DataIntegrityViolationException race) {
+            return upsertOnce(itemId, date, normalPrice, salePrice);
+        }
+    }
+
+    private boolean upsertOnce(Long itemId, LocalDate date, int normalPrice, int salePrice) {
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            var existing = snapshots.findByWatchItemIdAndCapturedOnAndSource(itemId, date, PriceSource.MANUAL);
+            if (existing.isPresent()) {
+                existing.get().changePrices(normalPrice, salePrice);
+                return false;
+            }
+            WatchItem item = items.findById(itemId).orElseThrow();
+            snapshots.saveAndFlush(new PriceSnapshot(item, date, normalPrice, salePrice, PriceSource.MANUAL));
+            return true;
+        }));
+    }
 }

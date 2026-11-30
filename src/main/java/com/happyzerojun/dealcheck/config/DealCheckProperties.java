@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param waybackMaxSnapshots   아카이브에서 상품당 불러올 최대 장수
  * @param naverClientId         네이버 검색 API (비워 두면 네이버 비교는 링크만)
  * @param naverClientSecret     네이버 검색 API 비밀키
+ * @param autoCollectEnabled    무신사 페이지·인터넷 아카이브 자동 수집. 약관·데이터베이스권 위험이 있어 기본 꺼짐
  */
 @ConfigurationProperties(prefix = "dealcheck")
 public record DealCheckProperties(
@@ -20,7 +21,8 @@ public record DealCheckProperties(
         @DefaultValue("365") int lookbackDays,
         @DefaultValue("8") int waybackMaxSnapshots,
         @DefaultValue("") String naverClientId,
-        @DefaultValue("") String naverClientSecret) {
+        @DefaultValue("") String naverClientSecret,
+        @DefaultValue("false") boolean autoCollectEnabled) {
 
     public boolean naverEnabled() {
         return naverClientId != null && !naverClientId.isBlank()

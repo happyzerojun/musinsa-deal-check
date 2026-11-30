@@ -42,11 +42,19 @@ public class PriceCollector {
     /** 매일 오전 9시 10분(한국 시간)에 전체 수집. 컴퓨터가 꺼져 있었으면 화면의 "지금 수집" 버튼으로 채운다. */
     @Scheduled(cron = "${dealcheck.collect-cron:0 10 9 * * *}", zone = "Asia/Seoul")
     public void scheduledCollect() {
+        if (!props.autoCollectEnabled()) return; // 기본 꺼짐: 외부 요청 0건
         CollectResult r = collectAllToday();
         log.info("정기 수집 완료: {}", r.summary());
     }
 
+    public boolean enabled() {
+        return props.autoCollectEnabled();
+    }
+
     public CollectResult collectAllToday() {
+        if (!props.autoCollectEnabled()) {
+            return new CollectResult(0, 0, 0, "자동 수집이 꺼져 있음");
+        }
         if (!running.compareAndSet(false, true)) {
             return new CollectResult(0, 0, 0, "이미 수집 중");
         }

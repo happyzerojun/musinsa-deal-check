@@ -1,6 +1,8 @@
 package com.happyzerojun.dealcheck.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 
 /**
@@ -10,8 +12,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "price_snapshot",
         uniqueConstraints = @UniqueConstraint(name = "uk_snapshot_item_date_source",
-                columnNames = {"watch_item_id", "captured_on", "source"}),
-        indexes = @Index(name = "idx_snapshot_item_date", columnList = "watch_item_id, captured_on"))
+                columnNames = {"watch_item_id", "captured_on", "source"}))
+// (watch_item_id, captured_on, source) 유니크 인덱스가 상품별 날짜순 조회도 덮으므로 별도 인덱스는 두지 않는다.
 public class PriceSnapshot {
 
     @Id
@@ -33,7 +35,9 @@ public class PriceSnapshot {
     @Column(nullable = false)
     private int salePrice;
 
+    /** H2 는 EnumType.STRING 을 ENUM 타입으로 만들어 값을 추가할 때 스키마가 안 맞는다. 문자열 컬럼으로 고정한다. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private PriceSource source;
 
@@ -46,6 +50,12 @@ public class PriceSnapshot {
         this.normalPrice = normalPrice;
         this.salePrice = salePrice;
         this.source = source;
+    }
+
+    /** 같은 날 직접 입력을 다시 하면 그날 값을 고친다. */
+    public void changePrices(int normalPrice, int salePrice) {
+        this.normalPrice = normalPrice;
+        this.salePrice = salePrice;
     }
 
     public Long getId() { return id; }
