@@ -1,15 +1,42 @@
-# 무신사 진짜 할인 판정 (개인용)
-
-무신사 세일가가 **진짜 싼 건지** 내 컴퓨터에서 판정하는 개인 도구입니다.
+<div align="center">
+  <h1>🏷️ 무신사 진짜 할인 판정 (개인용)</h1>
+  <p><a href="https://github.com/happyzerojun/musinsa-deal-check/actions/workflows/ci.yml"><img src="https://github.com/happyzerojun/musinsa-deal-check/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a></p>
+  <p><strong>세일가가 진짜 싼 건지, 내가 기록한 과거 가격과 비교해 판정하는 개인 도구</strong></p>
+  <p>🧪 <b>테스트</b> 18개 &nbsp;·&nbsp; 💸 비용 0원, 내 컴퓨터(127.0.0.1)에서만 동작 &nbsp;·&nbsp; 🛑 기본 설정은 무신사 사이트를 읽지 않음</p>
+</div>
 
 - 정가를 올려 할인율을 부풀렸는지
 - 예전에 더 싸게 판 적이 있는지
 - 내가 산 가격이 잘 산 건지
 - 네이버 쇼핑·쿠팡·무신사 유즈드·번개장터·중고나라·당근에 더 싼 게 있는지 (바로 가기)
 
-돈이 들지 않습니다. 서버 없이 내 컴퓨터에서만 돌고, DB는 프로젝트 폴더 안의 파일입니다.
+가격은 내가 앱에서 본 값을 직접 입력해요. 자동 수집은 약관·데이터베이스권 위험 때문에 꺼 두었고, 켜는 방법과 위험은 6절에 있어요. 기획 문서(PRD): <https://claude.ai/artifact/6gBdUDgiQArnVGRuuss84S>
 
-**기본 설정에서는 무신사 사이트를 읽지 않습니다.** 가격은 내가 앱에서 본 값을 직접 입력합니다. 자동 수집은 약관·데이터베이스권 위험 때문에 꺼 두었고, 켜는 방법과 위험은 6절에 있습니다. 기획 문서(PRD): <https://claude.ai/artifact/6gBdUDgiQArnVGRuuss84S>
+## 🎯 한눈에 보기
+
+| 문제 | 해결 | 증거 (테스트) |
+|---|---|---|
+| "43% 할인"이 **정가를 올려 만든 숫자**일 수 있다 | 과거 365일 기록의 최저가·중앙값과 비교해 실제 할인율을 나란히 표시, 정가가 과거보다 높으면 "정가 부풀림" | `pastWasCheaper`, `inflatedListPrice`, `realDeal` 등 판정 테스트 6개 |
+| 스케줄 수집과 버튼 수집이 겹쳐 **같은 날 기록이 여러 줄** | `(상품, 날짜, 출처)` 유니크 제약, 위반 예외는 트랜잭션 **밖**에서 처리 | `sameDaySameSourceIsStoredOnceEvenUnderConcurrentWrites` |
+| 유니크 위반을 트랜잭션 안에서 잡으면 **`UnexpectedRollbackException`** | 저장을 `TransactionTemplate`의 짧은 트랜잭션으로 분리 (동시 저장 테스트가 실제로 잡아낸 버그) | 같은 테스트, "일부러 망가뜨려 볼 실험" 1번 |
+| 저장 버튼 **연타**가 사용자에게 오류로 보인다 | 막힌 쪽은 새 트랜잭션으로 한 번 더 시도해 수정으로 끝냄(`upsertManual`) | `manualDoubleSubmitLeavesOneRowWithLastValue` |
+| 50개 수집 중 1개 실패로 **전부 롤백** | 외부 요청은 트랜잭션 밖, 저장만 상품별 `REQUIRES_NEW` | – |
+
+## 💻 Tech Stack
+
+| 구분 | 기술 |
+|---|---|
+| **Backend** | ![Java 17](https://img.shields.io/badge/Java_17-007396?style=flat&logo=openjdk&logoColor=white) ![Spring Boot 3.3](https://img.shields.io/badge/Spring_Boot_3.3-6DB33F?style=flat&logo=springboot&logoColor=white) ![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat&logo=spring&logoColor=white) ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat&logo=apachemaven&logoColor=white) |
+| **Database** | ![H2](https://img.shields.io/badge/H2_파일_DB-09476B?style=flat&logo=h2database&logoColor=white) |
+| **Frontend** | ![Thymeleaf](https://img.shields.io/badge/Thymeleaf-005F0F?style=flat&logo=thymeleaf&logoColor=white) |
+| **External** | ![Naver Search API](https://img.shields.io/badge/네이버_검색_API_선택-03C75A?style=flat&logo=naver&logoColor=white) |
+| **Test / CI** | ![JUnit5](https://img.shields.io/badge/JUnit5-25A162?style=flat&logo=junit5&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat&logo=githubactions&logoColor=white) |
+
+## ✨ 화면
+
+`mvn spring-boot:run`으로 띄운 앱을 자동으로 조작해 녹화했어요. 가상 상품을 등록하고, 과거 가격 두 줄(9월 39,000원, 10월 42,000원)과 오늘 가격(정가 79,000원, 판매가 45,000원)을 넣으면 "가짜 할인 의심"과 "정가 부풀림(59,000원 → 79,000원)"이 나와요. 영상: [docs/demo/demo.mp4](docs/demo/demo.mp4)
+
+<img src="docs/demo/demo.gif" width="480" alt="진짜 할인 판정 시연"/>
 
 ## 1. 준비물
 
@@ -136,4 +163,4 @@ web/      화면(Thymeleaf)
 mvn test      # 또는 IntelliJ에서 src/test 우클릭 → Run Tests
 ```
 
-판정 기준 테스트는 2026-11-24에 실제로 본 무신사 블프 가격으로 만들었습니다. GitLab에 푸시하면 CI가 같은 테스트를 돌립니다(무료 공유 러너).
+판정 기준 테스트는 2026-11-24에 실제로 본 무신사 블프 가격으로 만들었습니다. GitHub Actions가 푸시·PR마다 같은 테스트를 돌립니다.
