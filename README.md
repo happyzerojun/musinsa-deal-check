@@ -34,6 +34,12 @@
 
 ## ✨ 화면
 
+**▶ 내레이션 시연 영상 (49초, 목소리·배경음 포함)** 이미지를 누르면 영상이 열려요.
+
+[<img src="docs/demo/narrated-poster.jpg" width="640" alt="musinsa-deal-check 내레이션 시연 영상 (클릭하면 재생)"/>](docs/demo/narrated.mp4)
+
+**GIF**
+
 `mvn spring-boot:run`으로 띄운 앱을 자동으로 조작해 녹화했어요. 가상 상품을 등록하고, 과거 가격 두 줄(9월 39,000원, 10월 42,000원)과 오늘 가격(정가 79,000원, 판매가 45,000원)을 넣으면 "가짜 할인 의심"과 "정가 부풀림(59,000원 → 79,000원)"이 나와요. 영상: [docs/demo/demo.mp4](docs/demo/demo.mp4)
 
 <img src="docs/demo/demo.gif" width="480" alt="진짜 할인 판정 시연"/>
