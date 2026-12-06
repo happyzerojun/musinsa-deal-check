@@ -34,9 +34,11 @@
 
 ## ✨ 화면
 
-**▶ 내레이션 시연 영상 (49초, 목소리·배경음 포함)** 이미지를 누르면 영상이 열려요.
+**▶ 내레이션 시연 영상 (49초, 목소리·배경음 포함)**
 
-[<img src="docs/demo/narrated-poster.jpg" width="640" alt="musinsa-deal-check 내레이션 시연 영상 (클릭하면 재생)"/>](docs/demo/narrated.mp4)
+https://github.com/user-attachments/assets/cc189c5c-16ed-4307-b7ce-19fb0e7f6987
+
+<sub>재생이 안 되면 [영상 파일](docs/demo/narrated.mp4)을 열어 주세요.</sub>
 
 **GIF**
 
